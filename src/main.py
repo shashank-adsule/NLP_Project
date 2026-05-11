@@ -3,15 +3,20 @@ from tokenization import Tokenization
 from inflectionReduction import InflectionReduction
 from stopwordRemoval import StopwordRemoval
 from informationRetrieval import InformationRetrieval
+from improvedInformationRetrieval import ImprovedInformationRetrieval
+from esaInformationRetrieval import ESAInformationRetrieval
+from hybridInformationRetrieval import HybridInformationRetrieval
 from evaluation import Evaluation
 
 from sys import version_info
 import argparse
 import json
+import time
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import os
 
-# Input compatibility for Python 2 and Python 3
 if version_info.major == 3:
     pass
 elif version_info.major == 2:
@@ -28,7 +33,6 @@ class SearchEngine:
     def __init__(self, args):
         self.args = args
 
-        # ✅ Create output folder if not exists
         if not os.path.exists(self.args.out_folder):
             os.makedirs(self.args.out_folder)
 
@@ -37,7 +41,23 @@ class SearchEngine:
         self.inflectionReducer = InflectionReduction()
         self.stopwordRemover = StopwordRemoval()
 
-        self.informationRetriever = InformationRetrieval()
+        if args.model == "lsa":
+            self.informationRetriever = ImprovedInformationRetrieval(n_components=300)
+            print(f"[Model] LSA (n_components=300)")
+        elif args.model == "esa":
+            self.informationRetriever = ESAInformationRetrieval(
+                n_expansion_concepts=3, n_expansion_terms=8, expansion_weight=0.1
+            )
+            print(f"[Model] ESA (Wikipedia query expansion, nc=3, nt=8, ew=0.1)")
+        elif args.model == "hybrid":
+            self.informationRetriever = HybridInformationRetrieval(
+                k1=1.2, b=0.5, n_components=150, alpha=0.4
+            )
+            print(f"[Model] Hybrid BM25+LSA (alpha=0.4, k1=1.2, b=0.5, n=150)")
+        else:
+            self.informationRetriever = InformationRetrieval()
+            print(f"[Model] TF-IDF (Vector Space Model)")
+
         self.evaluator = Evaluation()
 
     def segmentSentences(self, text):
@@ -121,63 +141,93 @@ class SearchEngine:
         return stopwordRemovedDocs
 
     def evaluateDataset(self):
+        total_start = time.time()
 
         queries_json = json.load(open(os.path.join(args.dataset, "cran_queries.json"), 'r'))[:]
         query_ids = [item["query number"] for item in queries_json]
         queries = [item["query"] for item in queries_json]
 
+        t0 = time.time()
         processedQueries = self.preprocessQueries(queries)
+        print(f"[Time] Query preprocessing:  {time.time() - t0:.2f}s")
 
         docs_json = json.load(open(os.path.join(args.dataset, "cran_docs.json"), 'r'))[:]
         doc_ids = [item["id"] for item in docs_json]
         docs = [item["body"] for item in docs_json]
 
+        t0 = time.time()
         processedDocs = self.preprocessDocs(docs)
+        print(f"[Time] Document preprocessing: {time.time() - t0:.2f}s")
 
+        t0 = time.time()
         self.informationRetriever.buildIndex(processedDocs, doc_ids)
+        print(f"[Time] Index build:            {time.time() - t0:.2f}s")
+
+        t0 = time.time()
         doc_IDs_ordered = self.informationRetriever.rank(processedQueries)
+        print(f"[Time] Ranking all queries:    {time.time() - t0:.2f}s")
 
         qrels = json.load(open(os.path.join(args.dataset, "cran_qrels.json"), 'r'))[:]
 
         precisions, recalls, fscores, MAPs, nDCGs, MRRs = [], [], [], [], [], []
 
         for k in range(1, 11):
-
             precision = self.evaluator.meanPrecision(doc_IDs_ordered, query_ids, qrels, k)
-            recall = self.evaluator.meanRecall(doc_IDs_ordered, query_ids, qrels, k)
-            fscore = self.evaluator.meanFscore(doc_IDs_ordered, query_ids, qrels, k)
+            recall    = self.evaluator.meanRecall(doc_IDs_ordered, query_ids, qrels, k)
+            fscore    = self.evaluator.meanFscore(doc_IDs_ordered, query_ids, qrels, k)
 
             precisions.append(precision)
             recalls.append(recall)
             fscores.append(fscore)
 
-            print(f"Precision, Recall, F-score @ {k}: {precision}, {recall}, {fscore}")
+            print(f"Precision, Recall, F-score @ {k}: {precision:.4f}, {recall:.4f}, {fscore:.4f}")
 
-            MAP = self.evaluator.meanAveragePrecision(doc_IDs_ordered, query_ids, qrels, k)
+            MAP  = self.evaluator.meanAveragePrecision(doc_IDs_ordered, query_ids, qrels, k)
             nDCG = self.evaluator.meanNDCG(doc_IDs_ordered, query_ids, qrels, k)
-            MRR = self.evaluator.meanReciprocalRank(doc_IDs_ordered, query_ids, qrels, k)
+            MRR  = self.evaluator.meanReciprocalRank(doc_IDs_ordered, query_ids, qrels, k)
 
             MAPs.append(MAP)
             nDCGs.append(nDCG)
             MRRs.append(MRR)
 
-            print(f"MAP, nDCG, MRR @ {k}: {MAP}, {nDCG}, {MRR}")
+            print(f"MAP, nDCG, MRR @ {k}: {MAP:.4f}, {nDCG:.4f}, {MRR:.4f}")
 
-        # Plot
-        plt.plot(range(1, 11), precisions, label="Precision")
-        plt.plot(range(1, 11), recalls, label="Recall")
-        plt.plot(range(1, 11), fscores, label="F-Score")
-        plt.plot(range(1, 11), MAPs, label="MAP")
-        plt.plot(range(1, 11), nDCGs, label="nDCG")
-        plt.plot(range(1, 11), MRRs, label="MRR")
+        total_time = time.time() - total_start
+        print(f"\n[Time] Total IR system runtime: {total_time:.2f}s")
+
+        # Save metrics to JSON for later use in hypothesis_testing / report
+        metrics = {
+            "model": args.model,
+            "precisions": precisions,
+            "recalls":    recalls,
+            "fscores":    fscores,
+            "MAPs":       MAPs,
+            "nDCGs":      nDCGs,
+            "MRRs":       MRRs,
+            "runtime_s":  total_time,
+        }
+        json.dump(metrics, open(os.path.join(args.out_folder, f"metrics_{args.model}.json"), 'w'), indent=2)
+
+        plt.figure(figsize=(10, 6))
+        plt.plot(range(1, 11), precisions, label="Precision", marker='o')
+        plt.plot(range(1, 11), recalls,    label="Recall",    marker='s')
+        plt.plot(range(1, 11), fscores,    label="F0.5-Score",marker='^')
+        plt.plot(range(1, 11), MAPs,       label="MAP",       marker='D')
+        plt.plot(range(1, 11), nDCGs,      label="nDCG",      marker='v')
+        plt.plot(range(1, 11), MRRs,       label="MRR",       marker='x')
 
         plt.legend()
-        plt.title("Evaluation Metrics - Cranfield Dataset")
+        plt.title(f"Evaluation Metrics vs k  [{args.model.upper()}]")
         plt.xlabel("k")
-        plt.savefig(os.path.join(args.out_folder, "eval_plot.png"))
+        plt.ylabel("Score")
+        plt.xticks(range(1, 11))
+        plt.grid(True, alpha=0.3)
+        plt.tight_layout()
+        plt.savefig(os.path.join(args.out_folder, f"eval_plot_{args.model}.png"), dpi=150)
+        plt.close()
+        print(f"[Plot] Saved to output/eval_plot_{args.model}.png")
 
     def handleCustomQuery(self):
-
         print("Enter query below")
         query = input()
 
@@ -196,7 +246,7 @@ class SearchEngine:
         for id_ in doc_IDs_ordered[:5]:
             print(id_)
 
-# for path in cranfield_path.iterdir():
+
 from pathlib import Path
 
 current_dir = Path(__file__).resolve().parent
@@ -208,11 +258,14 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description='main.py')
 
-    parser.add_argument('-dataset', default=CRANFIELD_PATH)
+    parser.add_argument('-dataset',   default=CRANFIELD_PATH)
     parser.add_argument('-out_folder', default=OUTPUT_PATH)
     parser.add_argument('-segmenter', default="punkt")
     parser.add_argument('-tokenizer', default="ptb")
-    parser.add_argument('-custom', action="store_true")
+    parser.add_argument('-custom',    action="store_true")
+    parser.add_argument('-model',     default="tfidf",
+                        choices=["tfidf", "lsa", "esa", "hybrid"],
+                        help="IR model: tfidf (baseline), lsa (experiment 1), or esa (experiment 2)")
 
     args = parser.parse_args()
 

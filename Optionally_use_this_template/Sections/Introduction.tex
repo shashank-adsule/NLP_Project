@@ -1,0 +1,19 @@
+\section{Introduction}\label{sec:intro}
+
+Information Retrieval (IR) is the task of finding documents from a large collection that are relevant to a user's information need expressed as a natural-language query. Effective IR underpins modern search engines, digital libraries, and question-answering systems.
+
+The \textbf{Cranfield dataset}~\cite{cleverdon1966cranfield} is a classic IR benchmark comprising 1,400 aeronautics research abstracts, 225 natural-language queries, and expert relevance judgements (grades 1--4). Its controlled design makes it ideal for studying the trade-offs between retrieval models in a domain-specific setting.
+
+This work builds an end-to-end IR pipeline and systematically evaluates five retrieval models:
+
+\begin{enumerate}
+  \item \textbf{TF-IDF} (baseline): vector space model with cosine similarity ranking.
+  \item \textbf{BM25}: probabilistic model addressing document length normalisation and TF saturation — the two most impactful probabilistic failures of TF-IDF.
+  \item \textbf{LSA ($k=300$)}: latent semantic analysis via truncated SVD, addressing synonymy and vocabulary mismatch — the two most impactful semantic failures of TF-IDF.
+  \item \textbf{ESA} (bonus): Explicit Semantic Analysis using Wikipedia as an external knowledge source for query expansion.
+  \item \textbf{Hybrid BM25+LSA} (final model): a linear score fusion of tuned BM25 and LSA that exploits their complementary strengths, achieving the best results across all evaluation metrics.
+\end{enumerate}
+
+All models share an identical preprocessing pipeline (NLTK Punkt segmentation, Penn Treebank tokenisation, Porter stemming, NLTK stopword removal). Evaluation uses six standard IR metrics (Precision@k, Recall@k, $F_{0.5}$@k, MAP@k, nDCG@k, MRR@k for $k=1\ldots10$). Statistical significance is assessed via one-tailed Wilcoxon signed-rank tests on per-query AP@10 scores.
+
+Section~\ref{sec:prob_stat} states VSM limitations. Section~\ref{sec:background} covers theoretical background. Section~\ref{sec:approach} describes all four improved model implementations. Section~\ref{sec:exp} reports results. Section~\ref{sec:discuss} analyses the findings. Section~\ref{sec:conclusion} concludes.

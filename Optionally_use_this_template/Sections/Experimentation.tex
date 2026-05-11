@@ -1,0 +1,172 @@
+\section{Experimentation}\label{sec:exp}
+
+\subsection{Dataset and Setup}
+
+The Cranfield collection~\cite{cleverdon1966cranfield}: 1,400 aeronautics abstracts, 225 queries, expert relevance grades 1--4 (all treated as relevant in binary evaluation). Preprocessing: NLTK Punkt segmentation, Penn Treebank tokenisation, Porter stemming, NLTK English stopword removal — identical for all five models.
+
+\subsection{Baseline: TF-IDF}
+
+Table~\ref{tab:tfidf} and Figure~\ref{fig:tfidf_plot} show TF-IDF results. MRR@10 of 0.7368 indicates the first relevant document is typically retrieved near rank 1; MAP@10 of 0.3026 reflects moderate aggregate precision.
+
+\begin{table}[h]
+\centering
+\caption{TF-IDF baseline at $k=10$ on Cranfield (225 queries).}\label{tab:tfidf}
+\begin{tabular}{lc}
+\hline
+Metric & Value \\ \hline
+Precision@10 & 0.2836 \\
+Recall@10    & 0.4100 \\
+$F_{0.5}$@10 & 0.2892 \\
+MAP@10       & 0.3026 \\
+nDCG@10      & 0.4636 \\
+MRR@10       & 0.7368 \\
+\hline
+Runtime      & 3.1~s \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/eval_plot_tfidf.png}
+\caption{TF-IDF: all six metrics vs $k$. MRR is high and stable; Precision decreases while Recall increases with $k$.}
+\label{fig:tfidf_plot}
+\end{figure}
+
+\subsection{BM25 ($k_1=1.5$, $b=0.75$)}
+
+Table~\ref{tab:bm25} and Figure~\ref{fig:bm25_plot} show BM25 results. BM25 improves every metric over TF-IDF, with MRR@10 rising from 0.7368 to 0.7982 — the largest single-metric absolute gain among individual models (+0.0614).
+
+\begin{table}[h]
+\centering
+\caption{BM25 ($k_1=1.5$, $b=0.75$) at $k=10$ on Cranfield.}\label{tab:bm25}
+\begin{tabular}{lc}
+\hline
+Metric & Value \\ \hline
+Precision@10 & 0.2884 \\
+Recall@10    & 0.4163 \\
+$F_{0.5}$@10 & 0.2944 \\
+MAP@10       & 0.3338 \\
+nDCG@10      & 0.4930 \\
+MRR@10       & 0.7982 \\
+\hline
+Runtime      & 1.7~s \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/eval_plot_bm25.png}
+\caption{BM25: all six metrics vs $k$. MRR@1 of 0.7333 substantially exceeds TF-IDF's 0.6489, indicating better top-1 ranking quality.}
+\label{fig:bm25_plot}
+\end{figure}
+
+\subsection{LSA ($k=300$)}
+
+Table~\ref{tab:lsa} shows LSA results. LSA achieves the highest Precision@10 (0.3067) and Recall@10 (0.4365) among individual models, reflecting broader semantic coverage, but trails BM25 on MAP and MRR.
+
+\begin{table}[h]
+\centering
+\caption{LSA ($k=300$) at $k=10$ on Cranfield.}\label{tab:lsa}
+\begin{tabular}{lc}
+\hline
+Metric & Value \\ \hline
+Precision@10 & 0.3067 \\
+Recall@10    & 0.4365 \\
+$F_{0.5}$@10 & 0.3117 \\
+MAP@10       & 0.3275 \\
+nDCG@10      & 0.4891 \\
+MRR@10       & 0.7450 \\
+\hline
+Runtime      & 4.4~s \\ \hline
+\end{tabular}
+\end{table}
+
+\subsection{ESA (Wikipedia Query Expansion)}
+
+Table~\ref{tab:esa} shows ESA results. Despite conceptually richer query expansion, ESA yields results nearly identical to the TF-IDF baseline across all metrics.
+
+\begin{table}[h]
+\centering
+\caption{ESA (Wikipedia, $n_c=3$, $n_t=8$, $w=0.1$) at $k=10$ on Cranfield.}\label{tab:esa}
+\begin{tabular}{lc}
+\hline
+Metric & Value \\ \hline
+Precision@10 & 0.2849 \\
+Recall@10    & 0.4135 \\
+$F_{0.5}$@10 & 0.2907 \\
+MAP@10       & 0.3026 \\
+nDCG@10      & 0.4632 \\
+MRR@10       & 0.7291 \\
+\hline
+Runtime      & 4.3~s \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/eval_plot_esa.png}
+\caption{ESA: all six metrics vs $k$. Curves closely track TF-IDF, confirming minimal impact of Wikipedia expansion on this domain-homogeneous corpus.}
+\label{fig:esa_plot}
+\end{figure}
+
+\subsection{Hybrid BM25+LSA (Final Model)}
+
+Table~\ref{tab:hybrid} and Figure~\ref{fig:hybrid_plot} show results for the tuned Hybrid model ($\alpha=0.40$, $k_1=1.2$, $b=0.50$, $n=150$). The Hybrid achieves the best values on \textit{every} metric, surpassing both BM25 and LSA individually. The simultaneous improvement in MAP (+18.7\% over TF-IDF), nDCG (+12.8\%), and MRR (+10.6\%) demonstrates that score fusion genuinely exploits the complementarity of the two component models rather than simply averaging their performance.
+
+\begin{table}[h]
+\centering
+\caption{Hybrid BM25+LSA ($\alpha=0.40$, $k_1=1.2$, $b=0.50$, $n=150$) at $k=10$ on Cranfield.}\label{tab:hybrid}
+\begin{tabular}{lcc}
+\hline
+Metric & Value & vs TF-IDF \\ \hline
+Precision@10 & \textbf{0.3173} & $+11.9\%$ \\
+Recall@10    & \textbf{0.4525} & $+10.4\%$ \\
+$F_{0.5}$@10 & \textbf{0.3231} & $+11.7\%$ \\
+MAP@10       & \textbf{0.3593} & $+18.7\%$ \\
+nDCG@10      & \textbf{0.5230} & $+12.8\%$ \\
+MRR@10       & \textbf{0.8152} & $+10.6\%$ \\
+\hline
+Runtime      & 5.3~s & --- \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/eval_plot_hybrid.png}
+\caption{Hybrid BM25+LSA: all six metrics vs $k$. All curves lie strictly above the corresponding TF-IDF curves at every $k$, confirming consistent improvement.}
+\label{fig:hybrid_plot}
+\end{figure}
+
+\subsection{Five-Way Comparison}
+
+Table~\ref{tab:compare} summarises all models at $k=10$. Figure~\ref{fig:comparison} shows metric curves for all five models across $k=1\ldots10$. Figure~\ref{fig:scatter} shows per-query AP@10 scatter for all improved models against TF-IDF.
+
+\begin{table}[h]
+\centering
+\caption{All models at $k=10$: absolute values and improvement over TF-IDF baseline.}\label{tab:compare}
+\begin{tabular}{lcccccc}
+\hline
+Model & MAP & $\Delta$MAP & MRR & $\Delta$MRR & nDCG & R@10 \\
+\hline
+TF-IDF (baseline)              & 0.3026 & ---       & 0.7368 & ---       & 0.4636 & 0.4100 \\
+BM25 ($k_1=1.5$, $b=0.75$)    & 0.3338 & $+10.3\%$ & 0.7982 & $+8.3\%$  & 0.4930 & 0.4163 \\
+LSA ($k=300$)                  & 0.3275 & $+8.2\%$  & 0.7450 & $+1.1\%$  & 0.4891 & \textbf{0.4365} \\
+ESA (Wikipedia)                & 0.3026 & $+0.0\%$  & 0.7291 & $-1.1\%$  & 0.4632 & 0.4135 \\
+\textbf{Hybrid BM25+LSA}       & \textbf{0.3593} & $\mathbf{+18.7\%}$ & \textbf{0.8152} & $\mathbf{+10.6\%}$ & \textbf{0.5230} & 0.4525 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/comparison_plot.png}
+\caption{All six metrics vs $k$ for all five models. The Hybrid (purple) consistently leads on every metric at every $k$. ESA (red dotted) closely tracks TF-IDF (blue). BM25 (orange) leads among individual models on MAP and MRR; LSA (green) leads on Recall.}
+\label{fig:comparison}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/per_query_ap_plot.png}
+\caption{Per-query AP@10 for all improved models vs TF-IDF baseline. Points above the diagonal indicate queries where the model outperforms TF-IDF. Hybrid (purple stars) shows the most points above the diagonal; ESA (red squares) clusters tightly on the diagonal confirming negligible improvement.}
+\label{fig:scatter}
+\end{figure}

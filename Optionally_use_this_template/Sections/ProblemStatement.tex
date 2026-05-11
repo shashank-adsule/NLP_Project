@@ -1,0 +1,33 @@
+\section{Problem Statement}\label{sec:prob_stat}
+
+\subsection{The IR Task}
+
+Given a corpus $\mathcal{D} = \{d_1, \ldots, d_N\}$ and a query $q$, the IR task is to produce a ranked list $\hat{\pi}$ such that documents with higher relevance to $q$ appear near the top.
+
+\subsection{TF-IDF Limitations}
+
+The TF-IDF VSM represents each document and query as a sparse vector in term space and ranks by cosine similarity. It makes several implicit assumptions that cause systematic failures:
+
+\subsubsection{Document Length Bias}
+
+TF-IDF accumulates higher raw term counts in longer documents, regardless of whether those documents are more relevant. A 300-token abstract that mentions ``boundary layer'' three times scores the same TF as a 50-token abstract that mentions it once per six tokens — but the shorter document is arguably more focused. BM25 addresses this with explicit length normalisation.
+
+\subsubsection{Uncapped Term Frequency}
+
+TF-IDF rewards a term linearly with its frequency: ten occurrences contribute ten times as much weight as one occurrence. In practice, the marginal gain of the 10th occurrence is negligible — the document is already established as relevant to that term. BM25 saturates TF via the $k_1$ parameter.
+
+\subsubsection{Synonymy / Vocabulary Mismatch}
+
+VSM requires exact surface-form overlap after stemming. The stem \textit{``drag''} and \textit{``resist''} are orthogonal in TF-IDF despite being near-synonyms in aeronautics. A query for \textit{``aerodynamic resistance''} scores zero against a document about \textit{``drag reduction''}. LSA addresses this by mapping co-occurring terms to shared latent dimensions.
+
+\subsubsection{Word-Sense Ambiguity}
+
+The token \textit{``flow''} covers aerodynamic flow, heat flow, and laminar flow. TF-IDF cannot disambiguate by context; a query for ``shockwave flow'' may retrieve unrelated thermodynamics papers.
+
+\subsubsection{Out-of-Vocabulary (OOV) Problem}
+
+When a query term $t$ is absent from the corpus, $\mathrm{df}(t)=0$ and both TF-IDF and BM25 IDF are undefined. The term is silently dropped:
+\begin{equation}
+  w(t,q) = 0 \quad \text{if } t \notin \mathcal{V}
+\end{equation}
+If all query terms are OOV the query vector is zero and documents are returned in arbitrary order. This affects both lexical models (TF-IDF, BM25); LSA partially mitigates it via co-occurrence generalisation.

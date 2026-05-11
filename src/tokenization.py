@@ -1,14 +1,25 @@
 import re
 import nltk
 from nltk.tokenize import TreebankWordTokenizer
-import spacy
+
+try:
+    import spacy
+    _SPACY_AVAILABLE = True
+except ImportError:
+    _SPACY_AVAILABLE = False
 
 
 class Tokenization():
 
     def __init__(self):
         self.ptb = TreebankWordTokenizer()
-        self.nlp = spacy.load("en_core_web_sm")
+        if _SPACY_AVAILABLE:
+            try:
+                self.nlp = spacy.load("en_core_web_sm")
+            except OSError:
+                self.nlp = None
+        else:
+            self.nlp = None
 
     def naive(self, text):
 
@@ -33,14 +44,13 @@ class Tokenization():
 
 
     def spacyTokenizer(self, text):
-
         tokenizedText = []
-
         for sentence in text:
-            doc = self.nlp(sentence)
-            tokens = [token.text for token in doc]
-            tokenizedText.append(tokens)
-
+            if self.nlp is None:
+                tokenizedText.append(re.findall(r'\b\w+\b', sentence))
+            else:
+                doc = self.nlp(sentence)
+                tokenizedText.append([token.text for token in doc])
         return tokenizedText
 
 

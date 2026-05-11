@@ -1,0 +1,52 @@
+\section{Background}\label{sec:background}
+
+\subsection{TF-IDF and the Vector Space Model}
+
+TF-IDF~\cite{salton1988introduction} weights each term $t$ in document $d$ as:
+\begin{equation}
+  w_{\text{tfidf}}(t,d) = \frac{\mathrm{tf}(t,d)}{|d|} \cdot \log\frac{N}{\mathrm{df}(t)}
+\end{equation}
+Documents and queries are represented as sparse vectors in $\mathbb{R}^{|\mathcal{V}|}$ and ranked by cosine similarity.
+
+\subsection{BM25}
+
+BM25~\cite{robertson1995okapi} replaces the linear TF component with a saturating function and adds explicit length normalisation:
+\begin{align}
+  \mathrm{IDF}_{\text{BM25}}(t) &= \log\frac{N - \mathrm{df}(t) + 0.5}{\mathrm{df}(t) + 0.5} + 1 \\[4pt]
+  \mathrm{TF}_{\text{norm}}(t,d) &= \frac{\mathrm{tf}(t,d)\,(k_1+1)}{\mathrm{tf}(t,d) + k_1\!\left(1 - b + b\,\tfrac{|d|}{\mathrm{avgdl}}\right)} \\[4pt]
+  \mathrm{score}(q,d) &= \sum_{t \in q} \mathrm{IDF}_{\text{BM25}}(t)\cdot \mathrm{TF}_{\text{norm}}(t,d)
+\end{align}
+where $|d|$ is the document length in tokens, $\mathrm{avgdl}$ is the corpus average, $k_1$ controls TF saturation, and $b \in [0,1]$ controls length normalisation.
+
+\subsection{Latent Semantic Analysis}
+
+LSA~\cite{deerwester1990indexing} applies Truncated SVD to the TF-IDF matrix $M \in \mathbb{R}^{N \times V}$:
+\begin{equation}
+  M \approx U_k \Sigma_k V_k^\top, \quad k \ll \min(N,V)
+\end{equation}
+Document vectors are the rows of $U_k\Sigma_k$ (L2-normalised). A query TF-IDF vector is projected into the same latent space via the learned $V_k\Sigma_k^{-1}$ transformation. LSA captures second-order co-occurrence: terms that appear in similar documents are embedded nearby, enabling synonym-aware retrieval.
+
+\subsection{Score Fusion}
+
+Score fusion combines rankings from multiple retrieval models by merging their document scores~\cite{manning2008introduction}. A standard approach is min-max normalisation followed by linear combination:
+\begin{equation}
+  s_{\text{norm}}(d) = \frac{s(d) - \min_j s(d_j)}{\max_j s(d_j) - \min_j s(d_j)}
+\end{equation}
+\begin{equation}
+  \mathrm{score}_{\text{hybrid}}(q,d) = \alpha \cdot s_{\text{BM25,norm}}(d) + (1-\alpha) \cdot s_{\text{LSA,norm}}(d)
+\end{equation}
+Min-max normalisation maps each model's score distribution to $[0,1]$ per query before combination, preventing one model's score scale from dominating. The weight $\alpha \in [0,1]$ controls the relative contribution of each model and is tuned empirically.
+
+\subsection{Evaluation Metrics}
+
+Let $R$ be the relevant set and $\hat{\pi}_{1:k}$ the top-$k$ retrieved documents.
+\begin{align}
+  P@k &= \frac{|\hat{\pi}_{1:k} \cap R|}{k}, \quad
+  R@k = \frac{|\hat{\pi}_{1:k} \cap R|}{|R|}, \quad
+  F_{0.5}@k = \frac{1.25\,P@k\cdot R@k}{0.25\,P@k + R@k} \\[4pt]
+  \mathrm{AP}@k &= \frac{1}{|R|}\sum_{i=1}^{k} P@i \cdot \mathbb{1}[\hat{\pi}_i \in R], \quad
+  \mathrm{RR} = \frac{1}{\text{rank of first relevant doc}} \\[4pt]
+  \mathrm{nDCG}@k &= \frac{\mathrm{DCG}@k}{\mathrm{IDCG}@k}, \quad
+  \mathrm{DCG}@k = \sum_{i=1}^{k}\frac{\mathrm{rel}_i}{\log_2(i+1)}
+\end{align}
+MAP and MRR are the means of AP and RR across all queries.

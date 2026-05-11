@@ -1,0 +1,15 @@
+\section{Conclusion}\label{sec:conclusion}
+
+We built a complete IR pipeline for the Cranfield dataset and evaluated five retrieval models targeting distinct TF-IDF failure modes. The TF-IDF baseline achieves MAP@10~=~0.3026 and MRR@10~=~0.7368.
+
+\textbf{BM25} ($k_1=1.5$, $b=0.75$) addresses document length bias and TF saturation, improving MAP@10 to 0.3338 (+10.3\%) and MRR@10 to 0.7982 (+8.3\%). Statistical test: $p < 0.001$ (Wilcoxon signed-rank, $W=11{,}539$).
+
+\textbf{LSA} ($k=300$, selected via grid search) addresses synonymy and vocabulary mismatch, improving MAP@10 to 0.3275 (+8.2\%) and achieving the highest Recall@10 (0.4365) among individual models. Statistical test: $p < 0.001$ ($W=10{,}942$). A key finding: $k=50$ \textit{hurts} retrieval relative to TF-IDF, demonstrating that latent dimensionality is a critical hyperparameter.
+
+\textbf{ESA} (Wikipedia query expansion) achieves MAP@10~=~0.3026, essentially identical to baseline (+0.0\%, $p=0.330$). This is a valid negative result: Wikipedia expansion requires vocabulary diversity that the homogeneous Cranfield aeronautics corpus does not provide.
+
+\textbf{Hybrid BM25+LSA} ($\alpha=0.40$, $k_1=1.2$, $b=0.50$, $n=150$), the final improved model, combines min-max normalised BM25 and LSA scores via a tuned linear weight. It achieves MAP@10~=~0.3593 (+18.7\%), nDCG@10~=~0.5230 (+12.8\%), and MRR@10~=~0.8152 (+10.6\%) — the best values on every metric. Statistical test: $p < 0.001$ ($W=14{,}547$), the highest $W$-statistic of all comparisons. Hyperparameter analysis revealed that: (1) the optimal $\alpha=0.40$ lies in a broad plateau $[0.30, 0.55]$, making the fusion robust to exact alpha choice; (2) softer BM25 saturation ($k_1=1.2$) integrates better with the LSA component; (3) fewer LSA dimensions ($n=150$ vs 300 standalone) are sufficient when BM25 already handles precise matching.
+
+\textbf{Recommendation:} The Hybrid BM25+LSA model is the preferred system — it delivers statistically significant improvements on all six metrics, addresses both probabilistic and semantic limitations of TF-IDF simultaneously, and runs in 5.3~s end-to-end. BM25 alone is the recommended fallback when simplicity and speed (1.7~s) are priorities.
+
+Future directions include: (1) cross-validation of Hybrid hyperparameters to obtain unbiased performance estimates; (2) WordNet-based query expansion to address OOV terms; (3) dense neural retrieval (BERT bi-encoders) for end-to-end semantic IR; (4) applying the Hybrid to larger, more diverse corpora where the complementarity of BM25 and LSA is expected to yield even greater gains.

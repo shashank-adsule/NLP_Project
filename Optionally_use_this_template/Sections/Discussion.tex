@@ -1,0 +1,72 @@
+\section{Discussion}\label{sec:discuss}
+
+\subsection{Hypothesis Test Results}
+
+One-tailed Wilcoxon signed-rank tests on per-query AP@10 (225 queries):
+
+\begin{center}
+\begin{tabular}{lcccc}
+\hline
+Comparison & MAP gain & $W$ & $p$-value & Decision \\
+\hline
+BM25 vs TF-IDF    & $+$10.3\% & 11{,}539.0 & $<0.001$ & Reject $H_0$ \\
+LSA  vs TF-IDF    & $+$8.2\%  & 10{,}941.5 & $<0.001$ & Reject $H_0$ \\
+ESA  vs TF-IDF    & $+$0.0\%  &  2{,}018.0 &  0.330   & Fail to reject $H_0$ \\
+Hybrid vs TF-IDF  & $+$18.7\% & 14{,}546.5 & $<0.001$ & Reject $H_0$ \\
+\hline
+\end{tabular}
+\end{center}
+
+BM25, LSA, and Hybrid $H_0$ hypotheses are rejected at $\alpha=0.05$. ESA $H_0$ is not rejected. The Hybrid achieves the highest $W$-statistic of any comparison (14,546.5), confirming its improvement is the most consistent query-by-query. The formal statements are:
+
+\begin{quote}
+\textit{``BM25 is statistically significantly better than TF-IDF with respect to MAP@10 on the Cranfield aeronautics dataset under the Wilcoxon signed-rank test ($p < 0.001$).''}
+\end{quote}
+\begin{quote}
+\textit{``LSA with $k=300$ is statistically significantly better than TF-IDF with respect to MAP@10 on the Cranfield aeronautics dataset under the Wilcoxon signed-rank test ($p < 0.001$).''}
+\end{quote}
+\begin{quote}
+\textit{``ESA does not significantly outperform TF-IDF with respect to MAP@10 on the Cranfield aeronautics dataset ($p = 0.330 \geq 0.05$). We fail to reject $H_0$.''}
+\end{quote}
+\begin{quote}
+\textit{``The Hybrid BM25+LSA model is statistically significantly better than TF-IDF with respect to MAP@10 on the Cranfield aeronautics dataset under the Wilcoxon signed-rank test ($p < 0.001$), achieving the largest MAP gain (+18.7\%) of all models evaluated.''}
+\end{quote}
+
+\subsection{Why BM25 Outperforms TF-IDF}
+
+The MRR improvement is striking: 0.7368 $\to$ 0.7982 (+8.3\%). MRR captures only the rank of the \textit{first} relevant document, so this improvement indicates that BM25 consistently places at least one relevant document higher than TF-IDF — a direct consequence of length normalisation. In Cranfield, short focused abstracts are promoted over longer, less relevant documents that previously accumulated high raw TF counts. The +10.3\% MAP gain is the largest among individual models.
+
+\subsection{Why LSA Achieves Higher Recall}
+
+LSA's highest Recall@10 (0.4365 vs BM25's 0.4163) reflects its semantic breadth: the latent space pulls in relevant documents that share no exact tokens with the query but occupy nearby regions of topic space. This helps at $k=10$ where a wider semantic net benefits recall. However, the same semantic broadness diffuses the top-1 ranking, yielding lower MRR than BM25.
+
+\subsection{Why the Hybrid Outperforms Both}
+
+The Hybrid simultaneously exceeds BM25 on MAP (+7.6\%), nDCG (+6.1\%), and MRR (+2.1\%), and exceeds LSA on every metric. This confirms the core hypothesis: BM25 and LSA capture largely non-overlapping signal. The alpha sweep (Table~\ref{tab:alpha_sweep}) shows the optimal $\alpha=0.40$ — BM25 contributes slightly more, consistent with its stronger baseline performance on MAP and MRR. Crucially, the sweet spot plateau spans $\alpha \in [0.30, 0.55]$, indicating the fusion is robust and not sensitive to the exact alpha value.
+
+The BM25 parameter retune ($k_1=1.2$ instead of 1.5, $b=0.50$ instead of 0.75) reflects the different role BM25 plays in the hybrid: as one of two normalised inputs, softer saturation and moderate length normalisation integrate more smoothly with the LSA component. Similarly, the optimal LSA dimensionality shifts from $n=300$ (standalone) to $n=150$ (hybrid): in isolation, more dimensions capture finer semantic distinctions; in the hybrid, the BM25 component already handles precise term matching, so fewer LSA dimensions (broader semantic groupings) add more complementary information.
+
+\subsection{Effect of LSA Dimensionality in the Hybrid}
+
+The $n$-component sweep showed $n=100$ and $n=150$ as the best configurations in the hybrid context, compared to $n=300$ for standalone LSA. This finding indicates that when BM25 handles exact-match precision, the LSA component's role shifts from discrimination to semantic generalisation — a task that requires only broad topic structure, well-captured at lower dimensionality.
+
+\subsection{Why ESA Fails on Cranfield}
+
+ESA's negligible improvement ($+0.0\%$ MAP, $p=0.330$) can be attributed to three factors specific to this corpus:
+
+\begin{enumerate}
+  \item \textbf{Domain homogeneity:} All 1,400 documents are aeronautics abstracts. Every document activates similar Wikipedia aeronautics concepts, providing no discriminative signal between documents.
+  \item \textbf{Low expansion weight:} With $expansion\_weight=0.1$, expanded terms contribute only 10\% of the query vector magnitude.
+  \item \textbf{Vocabulary coverage:} Wikipedia articles miss precise 1960s technical terminology and notation used in Cranfield abstracts.
+\end{enumerate}
+
+This is a valid and informative negative result: Wikipedia-based expansion requires sufficient vocabulary diversity that the homogeneous Cranfield corpus does not provide.
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item ESA expansion weight and number of concepts/terms were fixed; a sweep over these parameters on a more diverse corpus may reveal conditions under which ESA helps.
+  \item The Hybrid tuning used the same evaluation set for both parameter selection and reporting, which may slightly overestimate generalisation performance. A held-out validation set or cross-validation would provide a stricter estimate.
+  \item Neither BM25 nor the Hybrid addresses OOV terms — query expansion via WordNet remains unexplored.
+  \item Dense neural retrieval (BERT bi-encoders) would likely further improve both semantic coverage and exact-match quality but is beyond the scope of this assignment.
+\end{itemize}

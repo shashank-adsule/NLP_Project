@@ -1,12 +1,23 @@
 import re
 import nltk
 from nltk.tokenize import sent_tokenize
-import spacy
+
+try:
+    import spacy
+    _SPACY_AVAILABLE = True
+except ImportError:
+    _SPACY_AVAILABLE = False
 
 class SentenceSegmentation():
 
     def __init__(self):
-        self.nlp = spacy.load("en_core_web_sm")
+        if _SPACY_AVAILABLE:
+            try:
+                self.nlp = spacy.load("en_core_web_sm")
+            except OSError:
+                self.nlp = None
+        else:
+            self.nlp = None
 
     def naive(self, text):
         # split sentences using punctuation
@@ -26,10 +37,10 @@ class SentenceSegmentation():
 
 
     def spacySegmenter(self, text):
-        # use spacy sentence detection
+        if self.nlp is None:
+            return self.punkt(text)
         doc = self.nlp(text)
         segmentedText = [sent.text.strip() for sent in doc.sents]
-
         return segmentedText
 
 

@@ -211,3 +211,9 @@ temp/
 
 # virtualenv/
 NLP_env/
+venv/
+
+# NLTK downloaded data (re-downloadable)
+nltk_data/
+
+# data/ and output/ are intentionally tracked (results, plots, metrics)

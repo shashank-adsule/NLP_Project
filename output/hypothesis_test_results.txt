@@ -1,0 +1,43 @@
+========================================================================
+  FIVE-WAY COMPARISON: TF-IDF vs BM25 vs LSA vs ESA vs Hybrid (Cranfield)
+========================================================================
+
+  Queries evaluated : 225
+
+  Model                            MAP@10   MRR@10   nDCG@10    P@10    R@10    Time
+  ----------------------------------------------------------------------
+  TF-IDF (baseline)                0.3026   0.7368    0.4636  0.2836  0.4100    3.1s
+  BM25 (k1=1.5, b=0.75)            0.3338   0.7982    0.4930  0.2884  0.4163    1.7s
+  LSA (k=300)                      0.3275   0.7450    0.4891  0.3067  0.4365    4.4s
+  ESA (Wikipedia)                  0.3026   0.7291    0.4632  0.2849  0.4135    4.3s
+  Hybrid BM25+LSA (tuned)          0.3593   0.8152    0.5230  0.3173  0.4525    5.3s
+
+------------------------------------------------------------------------
+  WILCOXON SIGNED-RANK TEST (one-tailed: model > TF-IDF, on per-query AP@10)
+------------------------------------------------------------------------
+
+  BM25 vs TF-IDF
+    MAP gain  : +10.33%
+    W-stat    : 11539.00
+    p-value   : 0.000003
+    Decision  : *** REJECT H0 — statistically significant (p < 0.05) ***
+
+  LSA vs TF-IDF
+    MAP gain  : +8.24%
+    W-stat    : 10941.50
+    p-value   : 0.000008
+    Decision  : *** REJECT H0 — statistically significant (p < 0.05) ***
+
+  ESA vs TF-IDF
+    MAP gain  : +0.01%
+    W-stat    : 2018.00
+    p-value   : 0.329907
+    Decision  : Fail to reject H0 (p >= 0.05)
+
+  Hybrid vs TF-IDF
+    MAP gain  : +18.74%
+    W-stat    : 14546.50
+    p-value   : 0.000000
+    Decision  : *** REJECT H0 — statistically significant (p < 0.05) ***
+
+========================================================================
