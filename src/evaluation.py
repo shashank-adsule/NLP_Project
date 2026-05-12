@@ -1,6 +1,5 @@
 from util import *
 
-# Add your import statements here
 import math
 
 
@@ -8,47 +7,13 @@ class Evaluation():
 
 	# ── Internal helper ────────────────────────────────────────────────────────
 	def _get_true_doc_IDs(self, query_id, qrels):
-		"""
-		Extract the list of relevant document IDs for a given query from qrels.
-
-		qrels format (cran_qrels.json):
-		  [ {"query_num": "1", "id": 184, "position": 1}, ... ]
-		  Any entry present is considered relevant (relevance score 1-4 per assignment).
-		"""
 		true_ids = []
 		for entry in qrels:
 			if str(entry["query_num"]) == str(query_id):
 				true_ids.append(int(entry["id"]))
 		return true_ids
 
-
-	# ══════════════════════════════════════════════════════════════════════════
-	# PRECISION
-	# ══════════════════════════════════════════════════════════════════════════
-
 	def queryPrecision(self, query_doc_IDs_ordered, query_id, true_doc_IDs, k):
-		"""
-		Computation of precision of the Information Retrieval System
-		at a given value of k for a single query
-
-		Parameters
-		----------
-		arg1 : list
-			A list of integers denoting the IDs of documents in
-			their predicted order of relevance to a query
-		arg2 : int
-			The ID of the query in question
-		arg3 : list
-			The list of IDs of documents relevant to the query (ground truth)
-		arg4 : int
-			The k value
-
-		Returns
-		-------
-		float
-			The precision value as a number between 0 and 1
-		"""
-
 		# Top-k retrieved documents
 		top_k = query_doc_IDs_ordered[:k]
 		true_set = set(true_doc_IDs)
@@ -62,11 +27,6 @@ class Evaluation():
 
 
 	def meanPrecision(self, doc_IDs_ordered, query_ids, qrels, k):
-		"""
-		Computation of precision of the Information Retrieval System
-		at a given value of k, averaged over all the queries
-		"""
-
 		precisions = []
 		for i, query_id in enumerate(query_ids):
 			true_doc_IDs = self._get_true_doc_IDs(query_id, qrels)
@@ -79,17 +39,7 @@ class Evaluation():
 
 		return meanPrecision
 
-
-	# ══════════════════════════════════════════════════════════════════════════
-	# RECALL
-	# ══════════════════════════════════════════════════════════════════════════
-
 	def queryRecall(self, query_doc_IDs_ordered, query_id, true_doc_IDs, k):
-		"""
-		Computation of recall of the Information Retrieval System
-		at a given value of k for a single query
-		"""
-
 		top_k = query_doc_IDs_ordered[:k]
 		true_set = set(true_doc_IDs)
 
@@ -102,11 +52,6 @@ class Evaluation():
 
 
 	def meanRecall(self, doc_IDs_ordered, query_ids, qrels, k):
-		"""
-		Computation of recall of the Information Retrieval System
-		at a given value of k, averaged over all the queries
-		"""
-
 		recalls = []
 		for i, query_id in enumerate(query_ids):
 			true_doc_IDs = self._get_true_doc_IDs(query_id, qrels)
@@ -118,20 +63,8 @@ class Evaluation():
 		meanRecall = sum(recalls) / len(recalls) if recalls else 0.0
 
 		return meanRecall
-
-
-	# ══════════════════════════════════════════════════════════════════════════
-	# F0.5-SCORE
-	# ══════════════════════════════════════════════════════════════════════════
-
+	
 	def queryFscore(self, query_doc_IDs_ordered, query_id, true_doc_IDs, k):
-		"""
-		Computation of F0.5-score of the Information Retrieval System
-		at a given value of k for a single query.
-
-		F_beta = (1 + beta^2) * P * R / (beta^2 * P + R)
-		beta = 0.5  →  weights precision twice as much as recall
-		"""
 
 		beta = 0.5
 		p = self.queryPrecision(query_doc_IDs_ordered, query_id, true_doc_IDs, k)
@@ -144,11 +77,6 @@ class Evaluation():
 
 
 	def meanFscore(self, doc_IDs_ordered, query_ids, qrels, k):
-		"""
-		Computation of F0.5-score of the Information Retrieval System
-		at a given value of k, averaged over all the queries
-		"""
-
 		fscores = []
 		for i, query_id in enumerate(query_ids):
 			true_doc_IDs = self._get_true_doc_IDs(query_id, qrels)
@@ -161,22 +89,7 @@ class Evaluation():
 
 		return meanFscore
 
-
-	# ══════════════════════════════════════════════════════════════════════════
-	# nDCG
-	# ══════════════════════════════════════════════════════════════════════════
-
 	def queryNDCG(self, query_doc_IDs_ordered, query_id, true_doc_IDs, k):
-		"""
-		Computation of nDCG of the Information Retrieval System
-		at given value of k for a single query.
-
-		Since qrels only tell us relevant (1) or not (0), relevance grades are binary.
-		DCG@k  = sum_{i=1}^{k}  rel_i / log2(i + 1)
-		IDCG@k = DCG of the ideal ranking (all relevant docs first)
-		nDCG@k = DCG@k / IDCG@k
-		"""
-
 		true_set = set(true_doc_IDs)
 		top_k    = query_doc_IDs_ordered[:k]
 
@@ -196,10 +109,6 @@ class Evaluation():
 
 
 	def meanNDCG(self, doc_IDs_ordered, query_ids, qrels, k):
-		"""
-		Computation of nDCG of the Information Retrieval System
-		at a given value of k, averaged over all the queries
-		"""
 
 		ndcgs = []
 		for i, query_id in enumerate(query_ids):
@@ -213,21 +122,7 @@ class Evaluation():
 
 		return meanNDCG
 
-
-	# ══════════════════════════════════════════════════════════════════════════
-	# AVERAGE PRECISION  (AP@k)
-	# ══════════════════════════════════════════════════════════════════════════
-
 	def queryAveragePrecision(self, query_doc_IDs_ordered, query_id, true_doc_IDs, k):
-		"""
-		Computation of average precision of the Information Retrieval System
-		at a given value of k for a single query.
-
-		AP@k = (1 / R) * sum_{i=1}^{k}  P@i * rel_i
-		where R = total number of relevant documents,
-		rel_i = 1 if the document at rank i is relevant, else 0.
-		"""
-
 		true_set = set(true_doc_IDs)
 		top_k    = query_doc_IDs_ordered[:k]
 
@@ -250,11 +145,6 @@ class Evaluation():
 
 
 	def meanAveragePrecision(self, doc_IDs_ordered, query_ids, q_rels, k):
-		"""
-		Computation of MAP of the Information Retrieval System
-		at given value of k, averaged over all the queries
-		"""
-
 		aps = []
 		for i, query_id in enumerate(query_ids):
 			true_doc_IDs = self._get_true_doc_IDs(query_id, q_rels)
@@ -267,36 +157,7 @@ class Evaluation():
 
 		return meanAveragePrecision
 
-
-	# ══════════════════════════════════════════════════════════════════════════
-	# RECIPROCAL RANK  (RR / MRR)
-	# ══════════════════════════════════════════════════════════════════════════
-
 	def queryReciprocalRank(self, query_doc_IDs_ordered, query_id, true_doc_IDs, k):
-		"""
-		Computation of reciprocal rank for a single query.
-
-		RR = 1 / rank_of_first_relevant_document
-		Only considers the top-k documents.
-		Returns 0 if no relevant document found in top-k.
-
-		Parameters
-		----------
-		arg1 : list
-			Ranked list of document IDs
-		arg2 : int
-			Query ID
-		arg3 : list
-			List of relevant document IDs
-		arg4 : int
-			The k value
-
-		Returns
-		-------
-		float
-			Reciprocal rank value
-		"""
-
 		true_set = set(true_doc_IDs)
 		top_k    = query_doc_IDs_ordered[:k]
 
@@ -310,27 +171,6 @@ class Evaluation():
 
 
 	def meanReciprocalRank(self, doc_IDs_ordered, query_ids, qrels, k):
-		"""
-		Computation of Mean Reciprocal Rank (MRR)
-		averaged over all queries
-
-		Parameters
-		----------
-		arg1 : list
-			List of ranked document lists
-		arg2 : list
-			Query IDs
-		arg3 : list
-			Relevance judgments
-		arg4 : int
-			The k value
-
-		Returns
-		-------
-		float
-			MRR value
-		"""
-
 		rrs = []
 		for i, query_id in enumerate(query_ids):
 			true_doc_IDs = self._get_true_doc_IDs(query_id, qrels)
@@ -342,40 +182,6 @@ class Evaluation():
 		meanReciprocalRank = sum(rrs) / len(rrs) if rrs else 0.0
 
 		return meanReciprocalRank
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# LOCAL TEST  —  python evaluation.py
-# ══════════════════════════════════════════════════════════════════════════════
-# Runs without util.py, cranfield data, or any external dependency.
-# Uses a small hand-crafted scenario with known ground-truth answers so every
-# metric can be verified manually before running against the full dataset.
-#
-# Scenario
-# --------
-# 5 documents  (IDs 1–5).  Relevant docs for the query: {1, 3, 5}  (3 total)
-# System ranking for the query: [1, 2, 3, 4, 5]
-#
-# Hand-computed expected values at k=3:
-#   top-3 retrieved : [1, 2, 3]
-#   relevant in top-3: {1, 3}  → 2 hits
-#
-#   Precision@3  = 2/3  ≈ 0.6667
-#   Recall@3     = 2/3  ≈ 0.6667   (2 of 3 relevant found)
-#   F0.5@3       = (1+0.25) * P * R / (0.25*P + R)
-#                = 1.25 * (2/3)*(2/3) / (0.25*(2/3) + (2/3))
-#                = 1.25 * (4/9) / (1/4 * 2/3 + 2/3)
-#                = 1.25 * (4/9) / (5/6)
-#                ≈ 0.6667  (P==R so F0.5 == F1 here)
-#   AP@3         = (1/3) * [P@1*rel1 + P@2*rel2 + P@3*rel3]
-#                = (1/3) * [1*1 + 0 + (2/3)*1]
-#                = (1/3) * (1 + 2/3) = (1/3)*(5/3) = 5/9 ≈ 0.5556
-#   nDCG@3       = DCG@3 / IDCG@3
-#                  DCG@3  = 1/log2(2) + 0 + 1/log2(4) = 1 + 0 + 0.5 = 1.5
-#                  IDCG@3 = 1/log2(2) + 1/log2(3) + 1/log2(4) ≈ 1+0.631+0.5 = 2.131
-#                  nDCG@3 ≈ 1.5/2.131 ≈ 0.7039
-#   RR@3         = 1/1 = 1.0   (first relevant doc is at rank 1)
-# ══════════════════════════════════════════════════════════════════════════════
 
 if __name__ == "__main__":
 

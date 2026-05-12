@@ -5,32 +5,6 @@ from collections import defaultdict
 
 
 class BM25InformationRetrieval():
-    """
-    BM25 (Okapi BM25) retrieval model.
-
-    Addresses two systematic failures of TF-IDF:
-      - Document length bias: long documents accumulate high raw TF counts
-        even when they are not more relevant. BM25 normalises by avg length.
-      - TF saturation: TF-IDF rewards a term linearly with frequency.
-        BM25 caps the reward via the k1 parameter — the 10th occurrence of
-        a term adds far less than the 1st.
-
-    Parameters
-    ----------
-    k1 : float
-        Term frequency saturation. Higher = slower saturation.
-        Typical range 1.2–2.0. Default 1.5.
-    b  : float
-        Length normalisation. 0 = no normalisation, 1 = full.
-        Default 0.75 (standard Okapi BM25 value).
-
-    Formula (Robertson & Sparck Jones, 1976)
-    -----------------------------------------
-    IDF(t)     = log((N - df(t) + 0.5) / (df(t) + 0.5) + 1)
-    TF_norm(t,d) = tf(t,d) * (k1 + 1) / (tf(t,d) + k1*(1 - b + b*|d|/avgdl))
-    score(q,d) = sum_{t in q} IDF(t) * TF_norm(t,d)
-    """
-
     def __init__(self, k1=1.5, b=0.75):
         self.k1    = k1
         self.b     = b
@@ -38,14 +12,6 @@ class BM25InformationRetrieval():
 
     # ── index build ────────────────────────────────────────────────────────────
     def buildIndex(self, docs, docIDs):
-        """
-        Pre-compute all BM25 statistics from the corpus.
-
-        Parameters
-        ----------
-        docs   : list of list of list of str   (doc → sentence → token)
-        docIDs : list of int
-        """
         N = len(docs)
 
         # ── raw term frequencies and document lengths ──────────────────────
@@ -85,18 +51,6 @@ class BM25InformationRetrieval():
 
     # ── ranking ────────────────────────────────────────────────────────────────
     def rank(self, queries):
-        """
-        Score every document for each query using BM25.
-
-        Parameters
-        ----------
-        queries : list of list of list of str   (query → sentence → token)
-
-        Returns
-        -------
-        list of list of int
-            For each query: doc IDs sorted by BM25 score descending.
-        """
         doc_IDs_ordered = []
 
         if self.index is None:
@@ -139,9 +93,6 @@ class BM25InformationRetrieval():
         return doc_IDs_ordered
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# LOCAL TEST  —  python bm25InformationRetrieval.py
-# ══════════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
 
     print("=" * 60)

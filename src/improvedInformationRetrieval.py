@@ -8,33 +8,12 @@ from sklearn.preprocessing import normalize
 
 
 class ImprovedInformationRetrieval():
-    """
-    LSA-based IR using Latent Semantic Analysis (TruncatedSVD).
-
-    Addresses key VSM failures:
-      - Synonymy: "aircraft" / "airplane" mapped to shared latent dimension
-      - Polysemy: context of co-occurring terms shifts sense representation
-      - Vocabulary mismatch: query and doc can match via shared latent topics
-
-    Interface is identical to InformationRetrieval so main.py can swap
-    between the two with a single flag.
-    """
 
     def __init__(self, n_components=300):
         self.n_components = n_components
         self.index = None
 
     def buildIndex(self, docs, docIDs):
-        """
-        Build TF-IDF matrix then apply TruncatedSVD (LSA).
-
-        Parameters
-        ----------
-        docs : list of list of list of str
-            Preprocessed corpus: doc → sentence → token
-        docIDs : list
-            Parallel list of document IDs
-        """
         N = len(docs)
 
         # ── Step 1: raw TF per document ────────────────────────────────────
@@ -85,19 +64,6 @@ class ImprovedInformationRetrieval():
         }
 
     def rank(self, queries):
-        """
-        Rank documents for each query using cosine similarity in LSA space.
-
-        Parameters
-        ----------
-        queries : list of list of list of str
-            Preprocessed queries: query → sentence → token
-
-        Returns
-        -------
-        list of list of int
-            For each query: doc IDs in descending relevance order
-        """
         doc_IDs_ordered = []
 
         if self.index is None:

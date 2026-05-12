@@ -1,18 +1,3 @@
-"""
-hypothesis_testing.py
-=====================
-Five-way comparison: TF-IDF (baseline) vs BM25 vs LSA (k=300) vs ESA vs Hybrid (BM25+LSA).
-
-Hypothesis tests (Wilcoxon signed-rank, one-tailed):
-  H1 (each model) : MAP@10(model) > MAP@10(TF-IDF)
-
-Output
-------
-  output/hypothesis_test_results.txt   — full text report
-  output/comparison_plot.png           — all 6 metrics vs k (five models)
-  output/per_query_ap_plot.png         — per-query AP@10 scatter
-"""
-
 import json
 import os
 import sys

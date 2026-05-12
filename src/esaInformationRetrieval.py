@@ -16,28 +16,6 @@ from nltk.stem import PorterStemmer
 
 
 class ESAInformationRetrieval():
-    """
-    ESA-based query expansion IR — Gabrilovich & Markovitch (2007).
-
-    Instead of direct retrieval in concept space (which fails on a
-    homogeneous corpus like Cranfield because every doc activates the
-    same aeronautics/science concepts), ESA is used here as a
-    **query expansion** engine:
-
-      1. Project the query into the Wikipedia concept space.
-      2. Identify the top-k most activated concepts.
-      3. Extract the top-m discriminative terms from those concepts.
-      4. Augment the original query with the discovered terms.
-      5. Rank documents by cosine similarity to the expanded TF-IDF query.
-
-    This exploits Wikipedia's knowledge of semantic relatedness (boundary
-    layer → adverse pressure gradient → separation → reattachment) while
-    using TF-IDF for robust final matching — the combination that works
-    best for domain-specific corpora.
-
-    Pre-fetch concept file once:  cd src && python fetch_wiki_concepts.py
-    """
-
     DEFAULT_CONCEPTS = (
         Path(__file__).resolve().parent.parent / "data" / "wiki_concepts.json"
     )
@@ -82,15 +60,6 @@ class ESAInformationRetrieval():
     # ── Index build ────────────────────────────────────────────────────────────
 
     def buildIndex(self, docs, docIDs):
-        """
-        Build TF-IDF corpus index AND the ESA concept matrix.
-
-        Parameters
-        ----------
-        docs : list of list of list of str
-            Pre-processed corpus: doc → sentence → token (already stemmed)
-        docIDs : list
-        """
         N = len(docs)
 
         # ── Corpus TF-IDF (used for final ranking) ─────────────────────────
@@ -173,14 +142,6 @@ class ESAInformationRetrieval():
     # ── ESA query expansion ────────────────────────────────────────────────────
 
     def _expand_query(self, query_tokens):
-        """
-        Use ESA to find semantically related terms and add them to the query.
-
-        Returns
-        -------
-        dict
-            {term: weight} covering both original and expanded terms
-        """
         term2idx       = self.index["term2idx"]
         concept_matrix = self.index["concept_matrix_normed"]
         concept_top_terms = self.index["concept_top_terms"]
@@ -226,17 +187,6 @@ class ESAInformationRetrieval():
     # ── Ranking ────────────────────────────────────────────────────────────────
 
     def rank(self, queries):
-        """
-        Rank documents for each query using ESA-expanded TF-IDF.
-
-        Parameters
-        ----------
-        queries : list of list of list of str
-
-        Returns
-        -------
-        list of list of int
-        """
         doc_IDs_ordered = []
 
         if self.index is None:

@@ -1,15 +1,3 @@
-"""
-fetch_wiki_concepts.py — build the ESA concept space from Wikipedia.
-
-Run ONCE before using the ESA model:
-    cd src && python fetch_wiki_concepts.py
-
-Saves aeronautics-related Wikipedia article texts to:
-    ../data/wiki_concepts.json
-
-No API key needed — uses the public MediaWiki API.
-"""
-
 import json
 import sys
 import time
@@ -152,9 +140,6 @@ SEED_TITLES = [
 ]
 
 # Wikipedia categories to pull additional titles from.
-# Mix of aeronautics-specific AND broad scientific/engineering domains so that
-# different Cranfield sub-topics (aero, heat transfer, structures, numerics …)
-# activate different subsets of the concept space.
 SEED_CATEGORIES = [
     # Aeronautics domain
     "Aerodynamics",

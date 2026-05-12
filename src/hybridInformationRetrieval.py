@@ -8,34 +8,6 @@ from sklearn.preprocessing import normalize
 
 
 class HybridInformationRetrieval():
-    """
-    BM25 + LSA hybrid retrieval model.
-
-    BM25 captures exact-match keyword signals with TF saturation and
-    length normalisation. LSA captures latent semantic similarity,
-    recovering relevant docs that share no exact keywords with the query.
-    Their errors are complementary, so a weighted combination can
-    outperform either alone.
-
-    Scoring
-    -------
-    For each query, raw BM25 and LSA cosine scores are computed for all
-    documents, then independently min-max normalised to [0, 1] and
-    linearly combined:
-
-        final_score = alpha * bm25_norm + (1 - alpha) * lsa_norm
-
-    Parameters
-    ----------
-    k1 : float
-        BM25 TF saturation parameter (default 1.5).
-    b : float
-        BM25 length normalisation parameter (default 0.75).
-    n_components : int
-        Number of LSA latent dimensions (default 300).
-    alpha : float
-        Weight for BM25 vs LSA. 0 = pure LSA, 1 = pure BM25 (default 0.5).
-    """
 
     def __init__(self, k1=1.2, b=0.5, n_components=150, alpha=0.4):
         self.k1           = k1

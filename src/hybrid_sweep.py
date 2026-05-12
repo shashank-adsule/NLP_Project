@@ -1,17 +1,3 @@
-"""
-Hyperparameter sweep for the BM25+LSA hybrid model.
-
-Stages
-------
-1. Load already-preprocessed docs/queries from output/ (skips the ~3 s pipeline).
-2. Stage A — alpha sweep: fix BM25(k1=1.5,b=0.75) + LSA(n=300), vary alpha 0→1.
-3. Stage B — BM25 params: fix best-alpha + LSA(n=300), sweep k1 × b grid.
-4. Stage C — n_components: fix best-alpha + best-(k1,b), sweep LSA dims.
-5. Stage D — Reciprocal Rank Fusion: rank-level combination, no score normalisation.
-
-Writes results to output/hybrid_sweep_results.json and prints a summary table.
-"""
-
 import json, math, os, sys, time
 from collections import defaultdict
 from pathlib import Path
@@ -42,7 +28,6 @@ evaluator    = Evaluation()
 
 # ── evaluation helper ──────────────────────────────────────────────────────────
 def evaluate(rankings):
-    """Return (nDCG@10, MAP@10) for a ranked list."""
     ndcg = evaluator.meanNDCG(rankings, query_ids, qrels, 10)
     mAP  = evaluator.meanAveragePrecision(rankings, query_ids, qrels, 10)
     return ndcg, mAP
@@ -53,7 +38,6 @@ def minmax(v):
     return (v - lo) / (hi - lo) if hi > lo else np.zeros_like(v)
 
 def combine_scores(bm25_mat, lsa_mat, alpha):
-    """Combine pre-computed score matrices (n_queries × n_docs) at given alpha."""
     rankings = []
     for q in range(len(bm25_mat)):
         bm = minmax(bm25_mat[q])
@@ -151,10 +135,6 @@ def build_lsa_scores(n_components=300):
 
 # ── Reciprocal Rank Fusion ─────────────────────────────────────────────────────
 def rrf(bm25_mat, lsa_mat, k=60):
-    """
-    Combine rankings using RRF.  k=60 is the standard constant from
-    Cormack, Clarke & Buettcher (SIGIR 2009).
-    """
     Q        = len(bm25_mat)
     rankings = []
     for qi in range(Q):
@@ -172,7 +152,7 @@ def rrf(bm25_mat, lsa_mat, k=60):
         rankings.append([d for d, _ in ranked])
     return rankings
 
-# ══════════════════════════════════════════════════════════════════════════════
+
 print("\n[Stage A] Alpha sweep  (BM25 k1=1.5 b=0.75, LSA n=300)")
 print("─" * 55)
 
@@ -195,7 +175,7 @@ best_alpha_row = max(alpha_results, key=lambda x: x["nDCG@10"])
 best_alpha     = best_alpha_row["alpha"]
 print(f"\n  Best alpha = {best_alpha}  →  nDCG@10={best_alpha_row['nDCG@10']:.4f}  MAP@10={best_alpha_row['MAP@10']:.4f}")
 
-# ══════════════════════════════════════════════════════════════════════════════
+
 print(f"\n[Stage B] BM25 k1 × b sweep  (alpha={best_alpha}, LSA n=300)")
 print("─" * 55)
 
@@ -216,7 +196,7 @@ best_bm25 = max(bm25_results, key=lambda x: x["nDCG@10"])
 best_k1, best_b = best_bm25["k1"], best_bm25["b"]
 print(f"\n  Best k1={best_k1}, b={best_b}  →  nDCG@10={best_bm25['nDCG@10']:.4f}")
 
-# ══════════════════════════════════════════════════════════════════════════════
+
 print(f"\n[Stage C] LSA n_components sweep  (alpha={best_alpha}, k1={best_k1}, b={best_b})")
 print("─" * 55)
 
@@ -236,7 +216,7 @@ best_lsa = max(lsa_results, key=lambda x: x["nDCG@10"])
 best_n   = best_lsa["n_components"]
 print(f"\n  Best n_components={best_n}  →  nDCG@10={best_lsa['nDCG@10']:.4f}")
 
-# ══════════════════════════════════════════════════════════════════════════════
+
 print(f"\n[Stage D] Reciprocal Rank Fusion  (k1={best_k1}, b={best_b}, LSA n={best_n})")
 print("─" * 55)
 
@@ -248,7 +228,7 @@ for k_rrf in [30, 60, 100]:
     rrf_results.append({"rrf_k": k_rrf, "nDCG@10": nd, "MAP@10": mp})
     print(f"  RRF k={k_rrf:>3d}  →  nDCG@10={nd:.4f}  MAP@10={mp:.4f}")
 
-# ══════════════════════════════════════════════════════════════════════════════
+
 # Final best config
 best_lsa_mat  = build_lsa_scores(n_components=best_n)
 best_bm25_mat = build_bm25_scores(k1=best_k1, b=best_b)

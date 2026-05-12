@@ -1,18 +1,3 @@
-"""
-lsa_sweep.py
-============
-Grid-search over LSA dimensionality k ∈ {50, 100, 200, 300}.
-
-Preprocessing is done once (shared across all k values).
-For each k:  build index → rank all queries → compute all metrics @ k=10.
-
-Outputs
--------
-  output/lsa_sweep_results.json   — raw numbers for every k
-  output/lsa_sweep_map_plot.png   — MAP@10 vs k
-  output/lsa_sweep_all_plot.png   — all 6 metrics vs k (one line per metric)
-"""
-
 import json
 import os
 import sys

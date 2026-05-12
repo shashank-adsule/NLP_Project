@@ -1,9 +1,7 @@
 from util import *
 
-# Add your import statements here
 import math
 from collections import defaultdict
-
 
 class InformationRetrieval():
 
@@ -11,34 +9,9 @@ class InformationRetrieval():
 		self.index = None
 
 	def buildIndex(self, docs, docIDs):
-		"""
-		Builds the document index in terms of the document
-		IDs and stores it in the 'index' class variable
-
-		Parameters
-		----------
-		arg1 : list
-			A list of lists of lists where each sub-list is
-			a document and each sub-sub-list is a sentence of the document
-		arg2 : list
-			A list of integers denoting IDs of the documents
-
-		Returns
-		-------
-		None
-		"""
-
-		# ------------------------------------------------------------------
-		# docs  : [  doc0,           doc1,           ...  ]
-		# doc_i : [  sent0,          sent1,          ...  ]
-		# sent_j: [  "token0",       "token1",       ...  ]
-		# We flatten each doc to a single list of tokens for TF-IDF.
-		# ------------------------------------------------------------------
-
 		N = len(docs)  # total number of documents
 
 		# ── Step 1: compute raw term frequency per document ────────────────
-		# tf_raw[i] = {term: count, ...}  for document i
 		tf_raw = []
 		for doc in docs:
 			counts = defaultdict(int)
@@ -48,7 +21,6 @@ class InformationRetrieval():
 			tf_raw.append(counts)
 
 		# ── Step 2: collect vocabulary and document frequency ─────────────
-		# df[term] = number of documents the term appears in
 		df = defaultdict(int)
 		for counts in tf_raw:
 			for term in counts:
@@ -57,9 +29,6 @@ class InformationRetrieval():
 		vocab = list(df.keys())
 
 		# ── Step 3: compute TF-IDF vectors for every document ─────────────
-		# tfidf[i] = {term: weight, ...}
-		# TF  = raw count / total tokens in document  (normalised TF)
-		# IDF = log( N / df(term) )
 		tfidf = []
 		for counts in tf_raw:
 			total_tokens = sum(counts.values()) or 1  # avoid /0
@@ -71,7 +40,6 @@ class InformationRetrieval():
 			tfidf.append(vec)
 
 		# ── Step 4: store index ───────────────────────────────────────────
-		# index is a dict so rank() can access everything it needs
 		self.index = {
 			"docIDs" : docIDs,   # ordered list matching tfidf list
 			"tfidf"  : tfidf,    # list of per-doc TF-IDF dicts
@@ -79,24 +47,7 @@ class InformationRetrieval():
 			"N"      : N,        # corpus size
 		}
 
-
 	def rank(self, queries):
-		"""
-		Rank the documents according to relevance for each query
-
-		Parameters
-		----------
-		arg1 : list
-			A list of lists of lists where each sub-list is a query and
-			each sub-sub-list is a sentence of the query
-
-		Returns
-		-------
-		list
-			A list of lists of integers where the ith sub-list is a list of IDs
-			of documents in their predicted order of relevance to the ith query
-		"""
-
 		doc_IDs_ordered = []
 
 		if self.index is None:
@@ -109,7 +60,6 @@ class InformationRetrieval():
 
 		for query in queries:
 			# ── Build query TF-IDF vector ──────────────────────────────────
-			# Flatten query sentences → token list
 			q_tokens = []
 			for sentence in query:
 				for token in sentence:
@@ -126,19 +76,15 @@ class InformationRetrieval():
 					tf_val  = cnt / total_q
 					idf_val = math.log(N / df[term])
 					q_vec[term] = tf_val * idf_val
-				# OOV terms (not in corpus) contribute 0 — IDF undefined
 
 			# ── Compute cosine similarity with each document ───────────────
-			# cosine(q, d) = (q · d) / (|q| * |d|)
 			q_mag = math.sqrt(sum(v ** 2 for v in q_vec.values()))
 			if q_mag == 0:
-				# Query vector is all zeros (all OOV) — return docs in original order
 				doc_IDs_ordered.append(list(docIDs))
 				continue
 
 			scores = []
 			for idx, doc_vec in enumerate(tfidf):
-				# dot product — only iterate over query terms (sparse)
 				dot = sum(q_vec.get(t, 0) * doc_vec.get(t, 0) for t in q_vec)
 
 				d_mag = math.sqrt(sum(v ** 2 for v in doc_vec.values()))
@@ -155,15 +101,6 @@ class InformationRetrieval():
 
 		return doc_IDs_ordered
 
-
-# ══════════════════════════════════════════════════════════════════════════════
-# LOCAL TEST  —  python informationRetrieval.py
-# ══════════════════════════════════════════════════════════════════════════════
-# Runs without util.py, cranfield data, or any external dependency.
-# Uses the same 3-document toy corpus from Part 1 of the assignment so you
-# can verify results against your hand-computed answers.
-# ══════════════════════════════════════════════════════════════════════════════
-
 if __name__ == "__main__":
 
 	print("=" * 60)
@@ -171,8 +108,6 @@ if __name__ == "__main__":
 	print("=" * 60)
 
 	# ── Toy corpus (Part 1 documents, pre-tokenised into the 3-level format)
-	# Structure: doc → [sentence] → [token]
-	# Each doc has one sentence here for simplicity.
 	toy_docs = [
 		[["star", "solar", "system", "provides", "heat", "light"]],      # d1
 		[["hollywood", "star", "walked", "red", "carpet", "movie", "premiere"]],  # d2
@@ -195,8 +130,6 @@ if __name__ == "__main__":
 		f"FAIL — df('heat') should be 1, got {ir.index['df']['heat']}"
 	print("  ✓  index built  |  N=3  |  df(star)=2  |  df(heat)=1")
 
-	# Spot-check: TF-IDF weight of 'star' in d1 should be lower than 'heat' in d1
-	# because star appears in 2 docs (lower IDF) while heat appears in only 1
 	tfidf_d1 = ir.index["tfidf"][0]
 	assert tfidf_d1["star"] < tfidf_d1["heat"], \
 		"FAIL — star should have lower TF-IDF than heat in d1"
@@ -252,7 +185,3 @@ if __name__ == "__main__":
 	assert results_batch[0][0] == 1, "FAIL — first query: d1 should be rank 1"
 	assert results_batch[1][0] == 2, "FAIL — second query: d2 should be rank 1"
 	print("  ✓  Both queries ranked correctly in a single batch call")
-
-	print("\n" + "=" * 60)
-	print("  ALL TESTS PASSED")
-	print("=" * 60)
