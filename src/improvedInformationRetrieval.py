@@ -115,14 +115,9 @@ class ImprovedInformationRetrieval():
         return doc_IDs_ordered
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-# LOCAL TEST  —  python improvedInformationRetrieval.py
-# ══════════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
 
-    print("=" * 60)
-    print("  ImprovedInformationRetrieval (LSA) — local unit test")
-    print("=" * 60)
+    print_color("ImprovedInformationRetrieval — local unit test", style=True)
 
     toy_docs = [
         [["star", "solar", "system", "provides", "heat", "light"]],
@@ -134,7 +129,7 @@ if __name__ == "__main__":
     ir = ImprovedInformationRetrieval(n_components=2)
     ir.buildIndex(toy_docs, toy_doc_ids)
     assert ir.index is not None
-    print("  ✓  index built (LSA, k=2)")
+    print("  index built (LSA, k=2)")
 
     # Query "movie star" — d2 should rank first
     results = ir.rank([[["movie", "star"]]])
@@ -143,12 +138,9 @@ if __name__ == "__main__":
     # With k=2 on a 3-doc corpus, d3 (no overlap) must rank last
     assert results[0][-1] == 3, f"d3 should rank last (no overlap), got {results[0][-1]}"
     assert 2 in results[0][:2], f"d2 should be in top-2, got {results[0]}"
-    print("  ✓  d3 ranked last (no 'movie'/'star' overlap); d2 in top-2")
+    print("  d3 ranked last (no 'movie'/'star' overlap); d2 in top-2")
 
     # OOV query
     oov = ir.rank([[["quantum", "entanglement"]]])
     assert set(oov[0]) == {1, 2, 3}
-    print("  ✓  OOV query returns all docs (fallback)")
-
-    print("\n  ALL TESTS PASSED")
-    print("=" * 60)
+    print("  OOV query returns all docs (fallback)")

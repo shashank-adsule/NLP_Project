@@ -184,12 +184,9 @@ class Evaluation():
 		return meanReciprocalRank
 
 if __name__ == "__main__":
-
 	import math as _math
 
-	print("=" * 60)
-	print("  Evaluation — local unit test")
-	print("=" * 60)
+	print_color("Evaluation — local unit test",style=True)
 
 	ev = Evaluation()
 
@@ -206,7 +203,7 @@ if __name__ == "__main__":
 	expected_p = 2 / 3
 	print(f"  Precision@{K} = {p:.4f}  (expected {expected_p:.4f})")
 	assert abs(p - expected_p) < TOLERANCE, f"FAIL — got {p}"
-	print(f"  ✓  PASS")
+	
 
 	# ── Test 2: queryRecall ───────────────────────────────────────────────
 	print("\n[TEST 2] queryRecall()")
@@ -214,7 +211,7 @@ if __name__ == "__main__":
 	expected_r = 2 / 3
 	print(f"  Recall@{K} = {r:.4f}  (expected {expected_r:.4f})")
 	assert abs(r - expected_r) < TOLERANCE, f"FAIL — got {r}"
-	print(f"  ✓  PASS")
+	
 
 	# ── Test 3: queryFscore ───────────────────────────────────────────────
 	print("\n[TEST 3] queryFscore()  (F0.5)")
@@ -224,7 +221,7 @@ if __name__ == "__main__":
 	expected_f = (1 + beta**2) * expected_p * expected_r / denom
 	print(f"  F0.5@{K} = {f:.4f}  (expected {expected_f:.4f})")
 	assert abs(f - expected_f) < TOLERANCE, f"FAIL — got {f}"
-	print(f"  ✓  PASS")
+	
 
 	# ── Test 4: queryAveragePrecision ─────────────────────────────────────
 	print("\n[TEST 4] queryAveragePrecision()  (AP@k)")
@@ -233,7 +230,7 @@ if __name__ == "__main__":
 	expected_ap = (1/3) * (1.0 + 2/3)
 	print(f"  AP@{K} = {ap:.4f}  (expected {expected_ap:.4f})")
 	assert abs(ap - expected_ap) < TOLERANCE, f"FAIL — got {ap}"
-	print(f"  ✓  PASS")
+	
 
 	# ── Test 5: queryNDCG ─────────────────────────────────────────────────
 	print("\n[TEST 5] queryNDCG()")
@@ -243,26 +240,26 @@ if __name__ == "__main__":
 	expected_ndcg = dcg / idcg
 	print(f"  nDCG@{K} = {ndcg:.4f}  (expected {expected_ndcg:.4f})")
 	assert abs(ndcg - expected_ndcg) < TOLERANCE, f"FAIL — got {ndcg}"
-	print(f"  ✓  PASS")
+	
 
 	# ── Test 6: queryReciprocalRank ───────────────────────────────────────
 	print("\n[TEST 6] queryReciprocalRank()")
 	rr = ev.queryReciprocalRank(RANKING, QUERY_ID, TRUE_IDS, K)
 	print(f"  RR@{K} = {rr:.4f}  (expected 1.0000 — first doc is relevant)")
 	assert abs(rr - 1.0) < TOLERANCE, f"FAIL — got {rr}"
-	print(f"  ✓  PASS")
+	
 
 	# RR when first relevant doc is at rank 2
 	rr2 = ev.queryReciprocalRank([2, 1, 3, 4, 5], QUERY_ID, TRUE_IDS, K)
 	print(f"  RR@{K} = {rr2:.4f}  (expected 0.5000 — first relevant at rank 2)")
 	assert abs(rr2 - 0.5) < TOLERANCE, f"FAIL — got {rr2}"
-	print(f"  ✓  PASS")
+	
 
 	# RR when no relevant doc in top-k
 	rr3 = ev.queryReciprocalRank([2, 4, 2, 4, 5], QUERY_ID, [99, 100], K)
 	print(f"  RR@{K} = {rr3:.4f}  (expected 0.0000 — no relevant in top-k)")
 	assert abs(rr3 - 0.0) < TOLERANCE, f"FAIL — got {rr3}"
-	print(f"  ✓  PASS")
+	
 
 	# ── Test 7: mean functions with mock qrels ────────────────────────────
 	print("\n[TEST 7] mean*() functions with 2-query mock qrels")
@@ -312,9 +309,9 @@ if __name__ == "__main__":
 	r_q2 = ev.queryRecall([2,1,3,4,5], 2, [2,4], K)
 	assert abs(p_q2 - 1/3) < TOLERANCE, f"FAIL — P@3 for q2: {p_q2}"
 	assert abs(r_q2 - 1/2) < TOLERANCE, f"FAIL — R@3 for q2: {r_q2}"
-	print(f"  ✓  Per-query spot check: q2 P@3={p_q2:.4f} R@3={r_q2:.4f}")
+	print(f"  Per-query spot check: q2 P@3={p_q2:.4f} R@3={r_q2:.4f}")
 
-	print(f"  ✓  All mean metrics in valid [0,1] range")
+	print(f"  All mean metrics in valid [0,1] range")
 
 	# ── Test 8: edge cases ────────────────────────────────────────────────
 	print("\n[TEST 8] Edge cases")
@@ -322,22 +319,18 @@ if __name__ == "__main__":
 	# k=1 precision — only the top doc
 	p_k1 = ev.queryPrecision([1, 2, 3], QUERY_ID, TRUE_IDS, 1)
 	assert abs(p_k1 - 1.0) < TOLERANCE, f"FAIL — P@1 should be 1.0, got {p_k1}"
-	print(f"  ✓  P@1 = {p_k1:.4f}  (top doc is relevant)")
+	print(f"  P@1 = {p_k1:.4f}  (top doc is relevant)")
 
 	p_k1_miss = ev.queryPrecision([2, 1, 3], QUERY_ID, TRUE_IDS, 1)
 	assert abs(p_k1_miss - 0.0) < TOLERANCE, f"FAIL — P@1 should be 0.0, got {p_k1_miss}"
-	print(f"  ✓  P@1 = {p_k1_miss:.4f}  (top doc is NOT relevant)")
+	print(f"  P@1 = {p_k1_miss:.4f}  (top doc is NOT relevant)")
 
 	# nDCG when NO relevant docs in top-k
 	ndcg_miss = ev.queryNDCG([2, 4], QUERY_ID, [99], K)
 	assert abs(ndcg_miss - 0.0) < TOLERANCE, f"FAIL — nDCG should be 0, got {ndcg_miss}"
-	print(f"  ✓  nDCG = {ndcg_miss:.4f}  (no relevant docs in ranking)")
+	print(f"  nDCG = {ndcg_miss:.4f}  (no relevant docs in ranking)")
 
 	# AP when no relevant docs retrieved
 	ap_miss = ev.queryAveragePrecision([2, 4, 6], QUERY_ID, [99], K)
 	assert abs(ap_miss - 0.0) < TOLERANCE, f"FAIL — AP should be 0, got {ap_miss}"
-	print(f"  ✓  AP = {ap_miss:.4f}  (no relevant docs retrieved)")
-
-	print("\n" + "=" * 60)
-	print("  ALL TESTS PASSED")
-	print("=" * 60)
+	print(f"  AP = {ap_miss:.4f}  (no relevant docs retrieved)")

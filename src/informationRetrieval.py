@@ -103,9 +103,7 @@ class InformationRetrieval():
 
 if __name__ == "__main__":
 
-	print("=" * 60)
-	print("  InformationRetrieval — local unit test")
-	print("=" * 60)
+	print_color("InformationRetrieval — local unit test", style=True)
 
 	# ── Toy corpus (Part 1 documents, pre-tokenised into the 3-level format)
 	toy_docs = [
@@ -128,12 +126,12 @@ if __name__ == "__main__":
 		f"FAIL — df('star') should be 2, got {ir.index['df']['star']}"
 	assert ir.index["df"]["heat"] == 1, \
 		f"FAIL — df('heat') should be 1, got {ir.index['df']['heat']}"
-	print("  ✓  index built  |  N=3  |  df(star)=2  |  df(heat)=1")
+	print("  index built  |  N=3  |  df(star)=2  |  df(heat)=1")
 
 	tfidf_d1 = ir.index["tfidf"][0]
 	assert tfidf_d1["star"] < tfidf_d1["heat"], \
 		"FAIL — star should have lower TF-IDF than heat in d1"
-	print(f"  ✓  TF-IDF(star,d1)={tfidf_d1['star']:.4f}  <  "
+	print(f"  TF-IDF(star,d1)={tfidf_d1['star']:.4f}  <  "
 		  f"TF-IDF(heat,d1)={tfidf_d1['heat']:.4f}  (star penalised by IDF)")
 
 	# ── Test 2: rank — query "star light" ────────────────────────────────
@@ -148,8 +146,8 @@ if __name__ == "__main__":
 		f"FAIL — d1 (id=1) should be rank 1, got {ranked_ids_1[0]}"
 	assert ranked_ids_1[-1] == 3, \
 		f"FAIL — d3 (id=3) should be rank 3 (score=0), got {ranked_ids_1[-1]}"
-	print("  ✓  d1 ranked first  (contains both 'star' and 'light')")
-	print("  ✓  d3 ranked last   (neither 'star' nor 'light' present)")
+	print("  d1 ranked first  (contains both 'star' and 'light')")
+	print("  d3 ranked last   (neither 'star' nor 'light' present)")
 
 	# ── Test 3: rank — query "movie star" ────────────────────────────────
 	print("\n[TEST 3] rank()  —  query: 'movie star'")
@@ -160,8 +158,8 @@ if __name__ == "__main__":
 	print(f"  Ranking: {ranked_ids_2}")
 	assert ranked_ids_2[0] == 2, \
 		f"FAIL — d2 (id=2) should be rank 1 for 'movie star', got {ranked_ids_2[0]}"
-	print("  ✓  d2 ranked first  (contains 'movie' and 'star')")
-	print("  ✓  Word-sense ambiguity: d1 also scores > 0 due to shared 'star' token")
+	print("  d2 ranked first  (contains 'movie' and 'star')")
+	print("  Word-sense ambiguity: d1 also scores > 0 due to shared 'star' token")
 
 	# ── Test 4: OOV query ─────────────────────────────────────────────────
 	print("\n[TEST 4] rank()  —  fully OOV query: 'quantum entanglement'")
@@ -172,7 +170,7 @@ if __name__ == "__main__":
 	print(f"  Ranking: {ranked_ids_3}")
 	assert set(ranked_ids_3) == {1, 2, 3}, \
 		"FAIL — OOV query should still return all doc IDs"
-	print("  ✓  All docs returned (fallback to original order for zero-vector query)")
+	print("  All docs returned (fallback to original order for zero-vector query)")
 
 	# ── Test 5: multi-query batch ─────────────────────────────────────────
 	print("\n[TEST 5] rank()  —  two queries at once (batch)")
@@ -184,4 +182,4 @@ if __name__ == "__main__":
 	assert len(results_batch) == 2, "FAIL — batch should return 2 ranked lists"
 	assert results_batch[0][0] == 1, "FAIL — first query: d1 should be rank 1"
 	assert results_batch[1][0] == 2, "FAIL — second query: d2 should be rank 1"
-	print("  ✓  Both queries ranked correctly in a single batch call")
+	print("  Both queries ranked correctly in a single batch call")

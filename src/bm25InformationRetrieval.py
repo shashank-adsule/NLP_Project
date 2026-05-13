@@ -94,10 +94,7 @@ class BM25InformationRetrieval():
 
 
 if __name__ == "__main__":
-
-    print("=" * 60)
-    print("  BM25InformationRetrieval — local unit test")
-    print("=" * 60)
+    print_color("BM25InformationRetrieval — local unit test",style=True)
 
     toy_docs = [
         [["star", "solar", "system", "provides", "heat", "light"]],
@@ -110,12 +107,12 @@ if __name__ == "__main__":
     ir.buildIndex(toy_docs, toy_doc_ids)
     assert ir.index is not None
     assert ir.index["N"] == 3
-    print("  ✓  index built  |  N=3  |  avgdl =", round(ir.index["avgdl"], 2))
+    print("  [PASS]  index built  |  N=3  |  avgdl =", round(ir.index["avgdl"], 2))
 
     # IDF check: "star" appears in 2 docs so IDF should be less than "heat" (1 doc)
     assert ir.index["idf"]["star"] < ir.index["idf"]["heat"], \
         "star (df=2) should have lower IDF than heat (df=1)"
-    print(f"  ✓  IDF(star)={ir.index['idf']['star']:.4f}  <  "
+    print(f"  [PASS]  IDF(star)={ir.index['idf']['star']:.4f}  <  "
           f"IDF(heat)={ir.index['idf']['heat']:.4f}")
 
     # Query "star light" → d1 should rank first (both terms present)
@@ -123,18 +120,18 @@ if __name__ == "__main__":
     print(f"  'star light' ranking: {r1[0]}")
     assert r1[0][0] == 1, f"d1 should be rank 1, got {r1[0][0]}"
     assert r1[0][-1] == 3, f"d3 should be rank 3 (no overlap), got {r1[0][-1]}"
-    print("  ✓  d1 ranked first, d3 ranked last")
+    print("  [PASS]  d1 ranked first, d3 ranked last")
 
     # Query "movie star" → d2 should rank first
     r2 = ir.rank([[["movie", "star"]]])
     print(f"  'movie star' ranking: {r2[0]}")
     assert r2[0][0] == 2, f"d2 should be rank 1, got {r2[0][0]}"
-    print("  ✓  d2 ranked first for 'movie star'")
+    print("  [PASS]  d2 ranked first for 'movie star'")
 
     # OOV query → all docs returned
     r3 = ir.rank([[["quantum", "entanglement"]]])
     assert set(r3[0]) == {1, 2, 3}
-    print("  ✓  OOV query returns all docs")
+    print("[PASS]  OOV query returns all docs")
 
     print("\n  ALL TESTS PASSED")
     print("=" * 60)
